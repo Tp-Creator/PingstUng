@@ -30,7 +30,7 @@
 			"pluginData": {
 				"resource": "git:directory",
 				"url": "https://github.com/Tp-Creator/PingstUng",
-				"ref": "claude/portal-redesign",
+				"ref": "main",
 				"refType": "branch",
 				"path": "pus-portal"
 			},
