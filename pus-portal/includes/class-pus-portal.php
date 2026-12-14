@@ -41,6 +41,7 @@ class PUS_Portal {
 		add_filter( 'template_include', array( __CLASS__, 'template' ), 99 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ), 1000 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_action( 'after_setup_theme', array( __CLASS__, 'register_menu' ) );
 
 		$shortcodes = array(
 			'pus_login'           => 'sc_login',
@@ -334,23 +335,102 @@ class PUS_Portal {
 	/**
 	 * Wrap content in the full layout (app shell or sign-in layout).
 	 *
-	 * @param string $key     Page key.
-	 * @param string $content Inner HTML.
+	 * @param string $key         Page key.
+	 * @param string $content     Inner HTML.
+	 * @param bool   $site_header Add the site header (app mode, own page template).
 	 * @return string
 	 */
-	public static function layout( $key, $content ) {
-		$ctx = self::context();
+	public static function layout( $key, $content, $site_header = false ) {
+		$ctx    = self::context();
+		$header = $site_header ? self::render(
+			'partials/site-header',
+			array(
+				'ctx' => $ctx,
+				'key' => $key,
+			)
+		) : '';
 		if ( in_array( $key, self::AUTH_PAGES, true ) || ! $ctx ) {
-			return self::render( 'layout-auth', array( 'content' => $content ) );
+			return $header . self::render(
+				'layout-auth',
+				array(
+					'content' => $content,
+					'site'    => $site_header,
+				)
+			);
 		}
-		return self::render(
+		return $header . self::render(
 			'layout-app',
 			array(
 				'content' => $content,
 				'active'  => self::nav_key( $key ),
 				'ctx'     => $ctx,
+				'site'    => $site_header,
 			)
 		);
+	}
+
+	/* ------------------------------------------------------------------
+	 * Site header (app mode)
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Menu location for the site header, edited under Appearance → Menus.
+	 */
+	public static function register_menu() {
+		register_nav_menus( array( 'pus_site_menu' => 'Portalens sidhuvud' ) );
+	}
+
+	/**
+	 * Address of the main website (logo link and default menu).
+	 *
+	 * @return string
+	 */
+	public static function main_site_url() {
+		$url = (string) PUS_Mail::settings()['main_site_url'];
+		return '' !== $url ? trailingslashit( $url ) : home_url( '/' );
+	}
+
+	/**
+	 * Site header menu: the menu assigned to "Portalens sidhuvud", or a default.
+	 *
+	 * @param string $class List class.
+	 * @return string
+	 */
+	public static function site_menu( $class ) {
+		$html = wp_nav_menu(
+			array(
+				'theme_location' => 'pus_site_menu',
+				'container'      => false,
+				'menu_class'     => $class,
+				'depth'          => 2,
+				'echo'           => false,
+				'fallback_cb'    => array( __CLASS__, 'default_site_menu' ),
+			)
+		);
+		return (string) $html;
+	}
+
+	/**
+	 * Default menu, used until a menu is assigned to the location. Mirrors the main site.
+	 *
+	 * @param array $args wp_nav_menu() arguments.
+	 * @return string
+	 */
+	public static function default_site_menu( $args ) {
+		$items = array(
+			array( 'Sök bidrag', self::page_url( 'new' ) ),
+			array( 'Riktlinjer', self::main_site_url() . 'riktlinjer/' ),
+		);
+		$html  = '<ul class="' . esc_attr( $args['menu_class'] ) . '">';
+		foreach ( $items as $item ) {
+			$html .= '<li class="menu-item"><a href="' . esc_url( $item[1] ) . '">' . esc_html( $item[0] ) . '</a></li>';
+		}
+		$html .= '</ul>';
+		if ( ! empty( $args['echo'] ) ) {
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+			return '';
+		}
+		return $html;
 	}
 
 	/**

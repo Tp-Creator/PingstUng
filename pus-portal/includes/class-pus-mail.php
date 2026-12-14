@@ -25,6 +25,7 @@ class PUS_Mail {
 			'copy_admins'   => 1,
 			'national_link' => '',
 			'display_mode'  => 'app',
+			'main_site_url' => 'https://www.pingstungsthlm.nu/',
 		);
 		$saved    = get_option( 'pus_settings', array() );
 		return wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );

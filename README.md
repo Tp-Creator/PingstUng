@@ -16,26 +16,20 @@ Länken startar en helt ny WordPress i din webbläsare (tar 20–60 sekunder), i
 
 Inget sparas: stänger du fliken är allt borta, och nästa gång börjar du från början. Inga riktiga mejl skickas. Fungerar även på mobilen.
 
-## Testa på din dator
+## Testa på din dator (med databas)
 
-**Alternativ A: Playground lokalt (snabbast när du ändrar kod).** Kräver [Node.js](https://nodejs.org) version 24 eller senare. Klona repot och kör i repots mapp:
+**Rekommenderat: LocalWP.** Gratis program som kör WordPress med riktig MySQL-databas på din dator, ungefär som one.com.
 
-```bash
-npm start
-```
+1. Installera [LocalWP](https://localwp.com) och skapa en ny sajt, t.ex. "portal" (*Preferred*-inställningarna räcker). Använd en **ny, tom sajt**: portalen ska ligga som en egen WordPress på subdomänen, inte inuti huvudsajten.
+2. *WP Admin* → *Tillägg* → *Lägg till nytt* → *Ladda upp tillägg* → välj `pus-portal.zip` → *Aktivera*.
+3. Kontrollera att sajtens `wp-config.php` har `define( 'WP_ENVIRONMENT_TYPE', 'local' );` (LocalWP lägger in det för nya sajter; filen öppnar du via *Go to site folder* → `app/public`). Då är portalen i **testläge**: koden visas på inloggningssidan och testkonton går att använda.
+4. *Ansökningsportal* → *Inställningar* → **Skapa demodata**.
+5. *Inställningar* → *Läsning* → *Din startsida visar*: **En statisk sida** → Startsida: **Portal**. Nu går sajtens startsida direkt till portalen, precis som på subdomänen.
+6. Öppna sajten i ett privat fönster och logga in med ett testkonto. Mejlen fångas under *Tools* → *Mailpit*. Testa på mobilen med *Live Link*.
 
-Öppna sedan <http://127.0.0.1:9400/portal/logga-in/>. Sajten använder mappen `pus-portal/` direkt, så ändringar i koden syns när du laddar om sidan. Stoppa med Ctrl+C. Inställningarna finns i `playground/local.json`.
+**Alternativ: Playground lokalt (snabbast när du ändrar kod).** Kräver [Node.js](https://nodejs.org) 24 eller senare. Kör `npm start` i repots mapp och öppna <http://127.0.0.1:9400/>. Sajten använder mappen `pus-portal/` direkt, så ändringar syns när du laddar om. Inget sparas när du stoppar den (Ctrl+C).
 
-**Alternativ B: LocalWP (närmast live-sajten, med Divi och Forminator).**
-
-1. Ladda ner `pus-portal.zip` (bifogad i chatten, eller zippa mappen `pus-portal/` från repot).
-2. Öppna din LocalWP-sajt (helst kopian av pingstungsthlm.nu) → *WP Admin* → *Tillägg* → *Lägg till nytt* → *Ladda upp tillägg* → välj zip-filen → *Aktivera*.
-3. Kontrollera att `wp-config.php` har `define( 'WP_ENVIRONMENT_TYPE', 'local' );` (LocalWP lägger in det för nya sajter). Då är portalen i **testläge**: koden visas direkt på inloggningssidan och testkonton går att använda. Det händer aldrig på live-sajten.
-4. *Ansökningsportal* → *Inställningar* → **Skapa demodata** (finns bara i testläge). Eller skapa en egen förening under *Föreningar*.
-5. Öppna `/portal/logga-in/` i ett privat fönster och logga in med ett testkonto.
-6. Mejlen fångas i LocalWP under *Tools* → *Mailpit*. Testa på mobilen med *Live Link*.
-
-## Vad som finns (version 0.2.0)
+## Vad som finns (version 0.3.0)
 
 **Föreningarnas portal**
 
@@ -52,7 +46,7 @@ npm start
 
 Sidorna skapas automatiskt när pluginet aktiveras. Kortkoden måste finnas kvar på sidan.
 
-**Utseende.** Portalen har ett eget, rent gränssnitt: meny till vänster på datorn och flikrad längst ner på mobilen. Korallrosa används bara som accent (knappar, aktiv meny, Komplettering). Under *Ansökningsportal* → *Inställningar* → *Visning av portalens sidor* väljer du:
+**Utseende.** Portalen har ett eget, rent gränssnitt med huvudsajtens sidhuvud överst, portalmeny till vänster på datorn och flikrad längst ner på mobilen. Korallrosa används bara som accent (knappar, aktiv meny, Komplettering). Under *Ansökningsportal* → *Inställningar* → *Visning av portalens sidor* väljer du:
 - **Egen layout (standard, rekommenderas):** portalen visas utan temats sidhuvud och sidfot, som en egen app. Text du skriver på sidorna i WordPress visas ovanför portalens innehåll.
 - **Inuti temat (Divi):** portalen visas i temats sidmall, med Divis sidhuvud, sidfot och de moduler du lagt runt kortkoden.
 
@@ -71,16 +65,48 @@ Sidorna skapas automatiskt när pluginet aktiveras. Kortkoden måste finnas kvar
 - Roller: `Portal: medlem`, förenings-admin (flagga på medlemmen, 1–2 per förening, sista admin kan inte tas bort), `Portal: styrelse`.
 - Testläge (koden på skärmen, testkonton, demodata) kräver `WP_ENVIRONMENT_TYPE` `local` eller `development` och är alltid avstängt på live-sajten.
 
-## Ladda upp till one.com
+## Ladda upp till one.com (testsajt på subdomän)
 
-Gör det först när allt fungerar lokalt, och ta en egen backup innan (se HANDOFF.md avsnitt 7).
+Portalen läggs som en egen WordPress på en subdomän, t.ex. `portal.pingstungsthlm.nu`. Huvudsajten rörs inte, förutom att du lägger till en knapp dit.
 
-1. På live-sajten: *Tillägg* → *Lägg till nytt* → *Ladda upp tillägg* → `pus-portal.zip` → *Aktivera*. (Alternativt: ladda upp mappen `pus-portal` till `wp-content/plugins/` med SFTP och aktivera.)
-2. Installera ett SMTP-plugin (t.ex. WP Mail SMTP) och koppla det till one.coms mejlkonto, så att koder och notiser kommer fram. Ange samma avsändaradress under *Ansökningsportal* → *Inställningar*.
-3. Fyll i mejl till styrelsen under *Inställningar*.
-4. Kontrollera cachen: logga in i portalen i ett fönster och öppna `/portal/` utloggad i ett annat. Utloggad ska alltid skickas till inloggningen. Om inte: stäng av cache för `/portal/*` i one.coms Performance Cache.
-5. Testa att `https://www.pingstungsthlm.nu/wp-content/pus-private/` ger "Forbidden".
-6. Uppdatering senare: ladda upp den nya zip-filen på samma sätt (WordPress frågar om den ska ersätta den gamla). Data ligger kvar.
+**1. Skapa subdomänen och installera WordPress**
+1. I one.coms kontrollpanel: skapa subdomänen `portal` (menyn *Subdomains*; på äldre konton skapar du i stället en mapp med subdomänens namn i *File Manager*). Se one.coms guide [How to create a subdomain](https://help.one.com/hc/en-us/articles/115005595645).
+2. Installera WordPress på subdomänen med one.coms WordPress-installation (1-klick) eller [manuellt](https://help.one.com/hc/en-us/articles/360000314205). Den får en egen databas.
+3. Öppna `https://portal.pingstungsthlm.nu` och kontrollera att hänglåset (https) syns. Annars: aktivera SSL för subdomänen i kontrollpanelen.
+
+**2. Ställ in den nya WordPress-sajten**
+1. *Inställningar* → *Läsning*: kryssa i **Be sökmotorer att inte indexera** (det är en testsajt) och välj startsida enligt nästa steg när pluginet är aktiverat.
+2. *Tillägg* → *Ladda upp tillägg* → `pus-portal.zip` → *Aktivera*. Sedan *Inställningar* → *Läsning* → statisk startsida **Portal**.
+3. *Inställningar* → *Allmänt* → *Webbplatsikon*: ladda upp samma logga som på huvudsajten (`PU-sthlm-favicon.png`). Den visas i portalens sidhuvud.
+4. Installera **WP Mail SMTP** och koppla till ett mejlkonto hos one.com, annars kommer inga inloggningskoder fram. Skicka ett testmejl från pluginet.
+5. *Ansökningsportal* → *Inställningar*: mejl till styrelsen, avsändaradress (samma som i SMTP-pluginet) och huvudsajtens adress.
+6. *Ansökningsportal* → *Föreningar*: skapa en förening med dig själv som admin och logga in med din riktiga mejl.
+7. Kontrollera: utloggad ska `https://portal.pingstungsthlm.nu/` alltid skicka dig till inloggningen. Om inte: stäng av one.coms Performance Cache för subdomänen. Och `https://portal.pingstungsthlm.nu/wp-content/pus-private/` ska ge "Forbidden".
+
+**Viktigt:** sätt aldrig `WP_ENVIRONMENT_TYPE` till `local` eller `development` på one.com. Då visas inloggningskoden på skärmen och vem som helst kan logga in.
+
+**3. Knapp från huvudsajten**
+På pingstungsthlm.nu: *Utseende* → *Menyer* → *Anpassade länkar*: URL `https://portal.pingstungsthlm.nu/`, text *Logga in*. Lägg till i huvudmenyn och spara. Vill du att den ser ut som en knapp: öppna *Skärmalternativ* uppe till höger, kryssa i *CSS-klasser*, ge menyposten klassen `pus-login-button` och lägg in CSS:en nedan under *Divi* → *Temaalternativ* → *Anpassad CSS*:
+
+```css
+#top-menu li.pus-login-button a {
+	padding: 8px 18px !important;
+	border-radius: 999px;
+	background: #fff;
+	color: #cc3b36 !important;
+}
+#top-menu li.pus-login-button a:hover { opacity: 0.9; }
+```
+
+**Uppdatera senare:** ladda upp en ny zip på samma sätt (WordPress frågar om den ska ersätta den gamla). Data ligger kvar.
+
+## Sidhuvudet (samma meny som huvudsajten)
+
+I egen layout visas ett sidhuvud i huvudsajtens stil: korallrosa list, loggan (länkar till huvudsajten), menyn och ett kontomeny-val med namn, profil och Logga ut. På mobilen samlas allt under en menyknapp.
+
+- **Menyn:** *Utseende* → *Menyer* → skapa en meny med samma poster som på pingstungsthlm.nu (anpassade länkar, med undermeny om du vill) → kryssa i platsen **Portalens sidhuvud** → *Spara*. Utan egen meny visas *Sök bidrag* (portalens Ny ansökan) och *Riktlinjer*.
+- **Loggan:** sajtens ikon (*Inställningar* → *Allmänt*). Utan ikon visas ett "PU"-märke.
+- **Loggans länk:** *Ansökningsportal* → *Inställningar* → *Huvudsajtens adress*.
 
 ## Koppla ett Forminator-formulär till en ansökningstyp
 
@@ -101,6 +127,7 @@ pus-portal/                 Pluginet (det som laddas upp)
   templates/                HTML för portalens sidor (layout-app, layout-auth, partials/ …)
   assets/css/portal.css     Design
   assets/js/portal.js       Filter och sök, formulärkontroll, filuppladdning, bekräftelserutor
+  assets/fonts/             Poppins (som huvudsajten), med licens
 playground/blueprint.json   Testsajt i webbläsaren (installerar pluginet från GitHub)
 playground/local.json       Lokal testsajt med npm start (använder mappen pus-portal/)
 package.json                Kommandot npm start

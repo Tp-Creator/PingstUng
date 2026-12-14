@@ -12,6 +12,7 @@ $pus_ctx    = $args['ctx'];
 $pus_active = $args['active'];
 $pus_user   = $pus_ctx['user'];
 $pus_assoc  = $pus_ctx['association'];
+$pus_site   = ! empty( $args['site'] ); // Site header above the shell (app mode).
 
 $pus_nav = array(
 	'dashboard' => array( 'Översikt', 'home' ),
@@ -25,11 +26,15 @@ $pus_tabs = array(
 	'profile'   => array( 'Profil', 'user' ),
 );
 ?>
-<div class="pus-app">
-	<a class="pus-skip" href="#pus-content">Hoppa till innehållet</a>
+<div class="pus-app<?php echo $pus_site ? ' pus-app--site' : ''; ?>">
+	<?php if ( ! $pus_site ) : ?>
+		<a class="pus-skip" href="#pus-content">Hoppa till innehållet</a>
+	<?php endif; ?>
 
 	<aside class="pus-sidebar" aria-label="Portalmeny">
-		<?php echo PUS_Portal::render( 'partials/brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php if ( ! $pus_site ) : ?>
+			<?php echo PUS_Portal::render( 'partials/brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php endif; ?>
 
 		<?php if ( $pus_assoc ) : ?>
 			<div class="pus-org">
@@ -62,34 +67,38 @@ $pus_tabs = array(
 			</nav>
 		<?php endif; ?>
 
-		<div class="pus-sidebar__foot">
-			<div class="pus-me">
-				<span class="pus-avatar" aria-hidden="true"><?php echo esc_html( PUS_Portal::initials( $pus_user->display_name ) ); ?></span>
-				<span class="pus-me__text">
-					<strong><?php echo esc_html( $pus_user->display_name ); ?></strong>
-					<span><?php echo esc_html( $pus_user->user_email ); ?></span>
-				</span>
+		<?php if ( ! $pus_site ) : ?>
+			<div class="pus-sidebar__foot">
+				<div class="pus-me">
+					<span class="pus-avatar" aria-hidden="true"><?php echo esc_html( PUS_Portal::initials( $pus_user->display_name ) ); ?></span>
+					<span class="pus-me__text">
+						<strong><?php echo esc_html( $pus_user->display_name ); ?></strong>
+						<span><?php echo esc_html( $pus_user->user_email ); ?></span>
+					</span>
+				</div>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="pus_logout">
+					<?php wp_nonce_field( 'pus_logout' ); ?>
+					<button type="submit" class="pus-nav__link pus-nav__link--button"><?php PUS_Icons::e( 'logout' ); ?><span>Logga ut</span></button>
+				</form>
 			</div>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="pus_logout">
-				<?php wp_nonce_field( 'pus_logout' ); ?>
-				<button type="submit" class="pus-nav__link pus-nav__link--button"><?php PUS_Icons::e( 'logout' ); ?><span>Logga ut</span></button>
-			</form>
-		</div>
+		<?php endif; ?>
 	</aside>
 
 	<div class="pus-main">
-		<header class="pus-topbar">
-			<?php echo PUS_Portal::render( 'partials/brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<?php if ( $pus_ctx['is_admin'] ) : ?>
-				<a class="pus-topbar__icon" href="<?php echo esc_url( PUS_Portal::page_url( 'association' ) ); ?>" aria-label="Förening och medlemmar"><?php PUS_Icons::e( 'users' ); ?></a>
-			<?php endif; ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="pus_logout">
-				<?php wp_nonce_field( 'pus_logout' ); ?>
-				<button type="submit" class="pus-topbar__icon" aria-label="Logga ut"><?php PUS_Icons::e( 'logout' ); ?></button>
-			</form>
-		</header>
+		<?php if ( ! $pus_site ) : ?>
+			<header class="pus-topbar">
+				<?php echo PUS_Portal::render( 'partials/brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php if ( $pus_ctx['is_admin'] ) : ?>
+					<a class="pus-topbar__icon" href="<?php echo esc_url( PUS_Portal::page_url( 'association' ) ); ?>" aria-label="Förening och medlemmar"><?php PUS_Icons::e( 'users' ); ?></a>
+				<?php endif; ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<input type="hidden" name="action" value="pus_logout">
+					<?php wp_nonce_field( 'pus_logout' ); ?>
+					<button type="submit" class="pus-topbar__icon" aria-label="Logga ut"><?php PUS_Icons::e( 'logout' ); ?></button>
+				</form>
+			</header>
+		<?php endif; ?>
 
 		<?php if ( $pus_assoc ) : ?>
 			<nav class="pus-tabbar" aria-label="Portalmeny">

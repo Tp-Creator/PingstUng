@@ -563,6 +563,7 @@ class PUS_Admin {
 			<tr><th>Kopia till förenings-admins</th><td><label><input type="checkbox" name="copy_admins" value="1"%4$s> Förenings-admins får också mejl när en ansökan ändrar status</label></td></tr>
 			<tr><th>Länk till Pingst ung nationellt</th><td><input type="url" name="national_link" class="large-text" value="%5$s"><p class="description">Visas på sidan Ny förening.</p></td></tr>
 			<tr><th>Visning av portalens sidor</th><td><select name="display_mode"><option value="app"%6$s>Egen layout (rekommenderas)</option><option value="theme"%7$s>Inuti temat (Divi)</option></select><p class="description">Egen layout ger portalen ett eget rent gränssnitt med sidomeny, oberoende av temat. Text du skriver på sidorna visas ovanför portalens innehåll.</p></td></tr>
+			<tr><th>Huvudsajtens adress</th><td><input type="url" name="main_site_url" class="large-text" value="%8$s"><p class="description">Loggan i portalens sidhuvud länkar hit. Menyn i sidhuvudet ändrar du under <a href="%9$s">Utseende → Menyer</a> (platsen <em>Portalens sidhuvud</em>). Loggan är sajtens ikon under <a href="%10$s">Inställningar → Allmänt</a>.</p></td></tr>
 			</table>',
 			esc_attr( $s['board_emails'] ),
 			esc_attr( $s['from_name'] ),
@@ -570,7 +571,10 @@ class PUS_Admin {
 			checked( $s['copy_admins'], 1, false ),
 			esc_attr( $s['national_link'] ),
 			selected( $s['display_mode'], 'app', false ),
-			selected( $s['display_mode'], 'theme', false )
+			selected( $s['display_mode'], 'theme', false ),
+			esc_attr( $s['main_site_url'] ),
+			esc_url( admin_url( 'nav-menus.php' ) ),
+			esc_url( admin_url( 'options-general.php' ) )
 		);
 		echo '<p><button class="button button-primary">Spara</button></p></form>';
 
@@ -619,6 +623,7 @@ class PUS_Admin {
 				'copy_admins'   => empty( $_POST['copy_admins'] ) ? 0 : 1,
 				'national_link' => esc_url_raw( self::post( 'national_link' ) ),
 				'display_mode'  => 'theme' === self::post( 'display_mode' ) ? 'theme' : 'app',
+				'main_site_url' => esc_url_raw( self::post( 'main_site_url' ) ),
 			)
 		);
 		self::back( 'pus-settings', array(), 'Inställningarna är sparade.' );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Pingst Ung Stockholm – Ansökningsportal
  * Description:       Inloggad portal där föreningar ansöker om bidrag, följer status, kompletterar och arkiverar.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Pingst Ung Stockholm
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PUS_VERSION', '0.2.0' );
+define( 'PUS_VERSION', '0.3.0' );
 define( 'PUS_DB_VERSION', '1' );
 define( 'PUS_FILE', __FILE__ );
 define( 'PUS_DIR', plugin_dir_path( __FILE__ ) );

@@ -31,7 +31,7 @@
 		},
 		{
 			"step": "runPHP",
-			"code": "<?php require_once '/wordpress/wp-load.php'; flush_rewrite_rules(); PUS_Demo::seed();"
+			"code": "<?php require_once '/wordpress/wp-load.php'; flush_rewrite_rules(); PUS_Demo::seed(); update_option( 'show_on_front', 'page' ); update_option( 'page_on_front', (int) get_option( 'pus_pages' )['dashboard'] );"
 		}
 	]
 }

@@ -24,7 +24,7 @@ PUS_Portal::$in_template = false;
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-	<meta name="theme-color" content="#ffffff">
+	<meta name="theme-color" content="#f06e69">
 	<?php if ( ! current_theme_supports( 'title-tag' ) ) : ?>
 		<title><?php echo esc_html( wp_get_document_title() ); ?></title>
 	<?php endif; ?>
@@ -32,7 +32,7 @@ PUS_Portal::$in_template = false;
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<?php echo PUS_Portal::layout( $pus_key, $pus_content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped templates. ?>
+<?php echo PUS_Portal::layout( $pus_key, $pus_content, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped templates. ?>
 <?php wp_footer(); ?>
 </body>
 </html>
