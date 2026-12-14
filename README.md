@@ -2,29 +2,66 @@
 
 WordPress-plugin (`pus-portal/`) där föreningar loggar in med mejl och engångskod, ansöker om bidrag, följer status, kompletterar och arkiverar. Bakgrund och beslut finns i [`HANDOFF.md`](HANDOFF.md), arbetsregler i [`CLAUDE.md`](CLAUDE.md).
 
-## Vad som finns i MVP:n (version 0.1.0)
+## Testa direkt i webbläsaren (ingen installation)
 
-**Föreningarnas vy (del 1)**
+**[Öppna testsajten i WordPress Playground](https://playground.wordpress.net/?login=no&blueprint-url=https://raw.githubusercontent.com/Tp-Creator/PingstUng/main/playground/blueprint.json)**
+
+Länken startar en helt ny WordPress i din webbläsare (tar 20–60 sekunder), installerar pluginet från `main` här på GitHub i testläge och fyller den med demodata. Du hamnar på inloggningen. Klicka på ett testkonto i den gula rutan och sedan *Logga in* (koden är redan ifylld).
+
+| Testkonto | Roll | Bra för att testa |
+| --- | --- | --- |
+| Anna Andersson | Förenings-admin | Allt i portalen, även *Förening och medlemmar* |
+| Bertil Berg | Medlem | Att vanliga medlemmar inte kan ändra föreningen |
+| Sara Styrelse | Styrelsen | Byta status på ansökningar i wp-admin (*Ansökningsportal*) |
+
+Inget sparas: stänger du fliken är allt borta, och nästa gång börjar du från början. Inga riktiga mejl skickas. Fungerar även på mobilen.
+
+## Testa på din dator
+
+**Alternativ A: Playground lokalt (snabbast när du ändrar kod).** Kräver [Node.js](https://nodejs.org) version 24 eller senare. Klona repot och kör i repots mapp:
+
+```bash
+npm start
+```
+
+Öppna sedan <http://127.0.0.1:9400/portal/logga-in/>. Sajten använder mappen `pus-portal/` direkt, så ändringar i koden syns när du laddar om sidan. Stoppa med Ctrl+C. Inställningarna finns i `playground/local.json`.
+
+**Alternativ B: LocalWP (närmast live-sajten, med Divi och Forminator).**
+
+1. Ladda ner `pus-portal.zip` (bifogad i chatten, eller zippa mappen `pus-portal/` från repot).
+2. Öppna din LocalWP-sajt (helst kopian av pingstungsthlm.nu) → *WP Admin* → *Tillägg* → *Lägg till nytt* → *Ladda upp tillägg* → välj zip-filen → *Aktivera*.
+3. Kontrollera att `wp-config.php` har `define( 'WP_ENVIRONMENT_TYPE', 'local' );` (LocalWP lägger in det för nya sajter). Då är portalen i **testläge**: koden visas direkt på inloggningssidan och testkonton går att använda. Det händer aldrig på live-sajten.
+4. *Ansökningsportal* → *Inställningar* → **Skapa demodata** (finns bara i testläge). Eller skapa en egen förening under *Föreningar*.
+5. Öppna `/portal/logga-in/` i ett privat fönster och logga in med ett testkonto.
+6. Mejlen fångas i LocalWP under *Tools* → *Mailpit*. Testa på mobilen med *Live Link*.
+
+## Vad som finns (version 0.2.0)
+
+**Föreningarnas portal**
 
 | Sida | Adress | Kortkod |
 | --- | --- | --- |
 | Logga in (mejl + sexsiffrig kod) | `/portal/logga-in/` | `[pus_login]` |
-| Ansökningar (aktiva, Komplettering överst) | `/portal/` | `[pus_dashboard]` |
-| Ny ansökan (välj typ → formulär) | `/portal/ny-ansokan/` | `[pus_new_application]` |
-| Ansökan (detalj, status, komplettering, historik, arkivera) | `/portal/ansokan/?id=…` | `[pus_application]` |
+| Översikt (siffror, sök, filter: Kräver åtgärd, Hos styrelsen, Beslutade) | `/portal/` | `[pus_dashboard]` |
+| Ny ansökan (välj typ → formulär → skicka) | `/portal/ny-ansokan/` | `[pus_new_application]` |
+| Ansökan (förlopp, styrelsens meddelande, komplettering, historik, bilagor, arkivera) | `/portal/ansokan/?id=…` | `[pus_application]` |
 | Arkiv | `/portal/arkiv/` | `[pus_archive]` |
 | Min profil | `/portal/profil/` | `[pus_profile]` |
-| Föreningsinställningar (bara admin) | `/portal/forening/` | `[pus_association]` |
+| Förening och medlemmar (bara admin) | `/portal/forening/` | `[pus_association]` |
 | Ny förening (förfrågan, öppen sida) | `/portal/ny-forening/` | `[pus_join_request]` |
 
-Sidorna skapas automatiskt när pluginet aktiveras. De är vanliga WordPress-sidor: du kan redigera dem i Divi och lägga till text, bilder och moduler runt kortkoden. Kortkoden måste finnas kvar.
+Sidorna skapas automatiskt när pluginet aktiveras. Kortkoden måste finnas kvar på sidan.
+
+**Utseende.** Portalen har ett eget, rent gränssnitt: meny till vänster på datorn och flikrad längst ner på mobilen. Korallrosa används bara som accent (knappar, aktiv meny, Komplettering). Under *Ansökningsportal* → *Inställningar* → *Visning av portalens sidor* väljer du:
+- **Egen layout (standard, rekommenderas):** portalen visas utan temats sidhuvud och sidfot, som en egen app. Text du skriver på sidorna i WordPress visas ovanför portalens innehåll.
+- **Inuti temat (Divi):** portalen visas i temats sidmall, med Divis sidhuvud, sidfot och de moduler du lagt runt kortkoden.
 
 **Minimal styrelsevy i wp-admin** (menyn *Ansökningsportal*), så att flödet går att testa innan del 2 byggs:
 - Ansökningar: lista, filtrera på status, ändra status med meddelande (motivering vid Avslag, vad som saknas vid Komplettering), radera permanent (bara WordPress-administratörer).
 - Föreningar: skapa förening med första admin, ändra namn och bankgiro, hantera medlemmar.
 - Förfrågningar: förfrågningar från nya föreningar, knapp för att skapa föreningen.
 - Ansökningstyper: namn, beskrivning, procent, tak, text efter taket (t.ex. "per termin"), kopplat Forminator-formulär.
-- Inställningar: mejl till styrelsen, avsändare, kopia till förenings-admins, länk till Pingst ung nationellt.
+- Inställningar: mejl till styrelsen, avsändare, kopia till förenings-admins, länk till Pingst ung nationellt, visning, demodata (bara i testläge).
 
 **Säkerhet och data**
 - Koder är giltiga i 10 minuter, kan användas en gång, max 5 försök, sparas bara hashade. Samma svar oavsett om adressen finns. Begränsning av antal koder per mejl och per IP.
@@ -32,17 +69,7 @@ Sidorna skapas automatiskt när pluginet aktiveras. De är vanliga WordPress-sid
 - Portalens sidor skickar no-cache-huvuden och sätter `DONOTCACHEPAGE`.
 - Medlemmar ser aldrig wp-admin eller adminfältet.
 - Roller: `Portal: medlem`, förenings-admin (flagga på medlemmen, 1–2 per förening, sista admin kan inte tas bort), `Portal: styrelse`.
-
-## Testa på din dator (LocalWP)
-
-1. Ladda ner `pus-portal.zip` (bifogad i chatten, eller zippa mappen `pus-portal/` från repot).
-2. Öppna din LocalWP-sajt (helst kopian av pingstungsthlm.nu) → *WP Admin* → *Tillägg* → *Lägg till nytt* → *Ladda upp tillägg* → välj zip-filen → *Aktivera*.
-3. Gå till *Ansökningsportal* → *Föreningar* och skapa en testförening med dig själv som admin (valfri mejladress).
-4. Öppna `/portal/logga-in/` i ett privat fönster och logga in med den mejladressen.
-   - **Testläge:** när `WP_ENVIRONMENT_TYPE` är `local` (LocalWP sätter det i `wp-config.php` för nya sajter) visas koden direkt på sidan i en gul ruta. Det händer aldrig på live-sajten. Saknas raden kan du lägga till `define( 'WP_ENVIRONMENT_TYPE', 'local' );` i den lokala `wp-config.php`.
-   - Mejlen fångas också i LocalWP under *Tools* → *Mailpit* (äldre versioner: *Mailhog*).
-5. Skapa en ansökan, byt status i wp-admin och se hur den ändras i portalen.
-6. Testa på mobilen: slå på *Live Link* i LocalWP och öppna länken i telefonen.
+- Testläge (koden på skärmen, testkonton, demodata) kräver `WP_ENVIRONMENT_TYPE` `local` eller `development` och är alltid avstängt på live-sajten.
 
 ## Ladda upp till one.com
 
@@ -70,9 +97,13 @@ Utan kopplat formulär används portalens standardformulär (namn, när, beskriv
 pus-portal/                 Pluginet (det som laddas upp)
   pus-portal.php            Huvudfil
   includes/                 Logik: install, data, auth, portal, admin, forminator, mail, filer, statusar, typer
-  templates/                HTML för portalens sidor
-  assets/css/portal.css     Design (färger och typsnitt från pingstungsthlm.nu)
-  assets/js/portal.js       Bekräftelserutor m.m.
+  includes/class-pus-demo.php   Demodata och testkonton (bara i testläge)
+  templates/                HTML för portalens sidor (layout-app, layout-auth, partials/ …)
+  assets/css/portal.css     Design
+  assets/js/portal.js       Filter och sök, formulärkontroll, filuppladdning, bekräftelserutor
+playground/blueprint.json   Testsajt i webbläsaren (installerar pluginet från GitHub)
+playground/local.json       Lokal testsajt med npm start (använder mappen pus-portal/)
+package.json                Kommandot npm start
 CLAUDE.md, HANDOFF.md       Instruktioner och beslut
 ```
 

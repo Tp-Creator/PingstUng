@@ -91,19 +91,19 @@ $pus_tabs = array(
 			</form>
 		</header>
 
+		<?php if ( $pus_assoc ) : ?>
+			<nav class="pus-tabbar" aria-label="Portalmeny">
+				<?php foreach ( $pus_tabs as $pus_key => $pus_item ) : ?>
+					<a href="<?php echo esc_url( PUS_Portal::page_url( $pus_key ) ); ?>" class="pus-tabbar__link<?php echo $pus_key === $pus_active ? ' is-active' : ''; ?>"<?php echo $pus_key === $pus_active ? ' aria-current="page"' : ''; ?>>
+						<?php PUS_Icons::e( $pus_item[1] ); ?><span><?php echo esc_html( $pus_item[0] ); ?></span>
+					</a>
+				<?php endforeach; ?>
+			</nav>
+		<?php endif; ?>
+
 		<main class="pus-content" id="pus-content" tabindex="-1">
 			<?php echo PUS_Portal::notices(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<?php echo $args['content']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered page content. ?>
 		</main>
 	</div>
-
-	<?php if ( $pus_assoc ) : ?>
-		<nav class="pus-tabbar" aria-label="Portalmeny">
-			<?php foreach ( $pus_tabs as $pus_key => $pus_item ) : ?>
-				<a href="<?php echo esc_url( PUS_Portal::page_url( $pus_key ) ); ?>" class="pus-tabbar__link<?php echo $pus_key === $pus_active ? ' is-active' : ''; ?>"<?php echo $pus_key === $pus_active ? ' aria-current="page"' : ''; ?>>
-					<?php PUS_Icons::e( $pus_item[1] ); ?><span><?php echo esc_html( $pus_item[0] ); ?></span>
-				</a>
-			<?php endforeach; ?>
-		</nav>
-	<?php endif; ?>
 </div>
