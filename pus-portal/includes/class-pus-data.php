@@ -408,6 +408,43 @@ class PUS_Data {
 	}
 
 	/**
+	 * Key figures for the overview page.
+	 *
+	 * @param int $association_id Association ID.
+	 * @return array{active:int, in_review:int, action:int, approved:int, paid_year:int}
+	 */
+	public static function association_stats( $association_id ) {
+		$stats = array(
+			'active'    => 0,
+			'in_review' => 0,
+			'action'    => 0,
+			'approved'  => 0,
+			'paid_year' => 0,
+		);
+		$year  = gmdate( 'Y' );
+		foreach ( array( false, true ) as $archived ) {
+			foreach ( self::get_association_applications( $association_id, $archived ) as $app ) {
+				if ( ! $archived ) {
+					++$stats['active'];
+					if ( in_array( $app->status, array( PUS_Statuses::SUBMITTED, PUS_Statuses::REVIEW ), true ) ) {
+						++$stats['in_review'];
+					}
+					if ( PUS_Statuses::SUPPLEMENT === $app->status ) {
+						++$stats['action'];
+					}
+					if ( PUS_Statuses::APPROVED === $app->status ) {
+						$stats['approved'] += (int) $app->amount;
+					}
+				}
+				if ( PUS_Statuses::PAID === $app->status && 0 === strpos( (string) $app->updated_at, $year ) ) {
+					$stats['paid_year'] += (int) $app->amount;
+				}
+			}
+		}
+		return $stats;
+	}
+
+	/**
 	 * All applications for the board, optionally filtered by status.
 	 *
 	 * @param string $status Status key or '' for all.

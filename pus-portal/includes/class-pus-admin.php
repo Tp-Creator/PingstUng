@@ -562,12 +562,15 @@ class PUS_Admin {
 			<tr><th>Avsändaradress</th><td><input type="email" name="from_email" class="regular-text" value="%3$s"><p class="description">Lämna tomt för WordPress standard. Bör vara en adress på sajtens domän och samma som i SMTP-pluginet.</p></td></tr>
 			<tr><th>Kopia till förenings-admins</th><td><label><input type="checkbox" name="copy_admins" value="1"%4$s> Förenings-admins får också mejl när en ansökan ändrar status</label></td></tr>
 			<tr><th>Länk till Pingst ung nationellt</th><td><input type="url" name="national_link" class="large-text" value="%5$s"><p class="description">Visas på sidan Ny förening.</p></td></tr>
+			<tr><th>Visning av portalens sidor</th><td><select name="display_mode"><option value="app"%6$s>Egen layout (rekommenderas)</option><option value="theme"%7$s>Inuti temat (Divi)</option></select><p class="description">Egen layout ger portalen ett eget rent gränssnitt med sidomeny, oberoende av temat. Text du skriver på sidorna visas ovanför portalens innehåll.</p></td></tr>
 			</table>',
 			esc_attr( $s['board_emails'] ),
 			esc_attr( $s['from_name'] ),
 			esc_attr( $s['from_email'] ),
 			checked( $s['copy_admins'], 1, false ),
-			esc_attr( $s['national_link'] )
+			esc_attr( $s['national_link'] ),
+			selected( $s['display_mode'], 'app', false ),
+			selected( $s['display_mode'], 'theme', false )
 		);
 		echo '<p><button class="button button-primary">Spara</button></p></form>';
 
@@ -583,6 +586,20 @@ class PUS_Admin {
 		}
 		echo '</tbody></table>';
 		printf( '<p>Bilagor sparas i <code>%s</code>.</p>', esc_html( PUS_Files::private_dir() ) );
+		if ( PUS_Auth::dev_mode() ) {
+			echo '<h2>Testläge</h2><p>Sajten körs som lokal testmiljö. Inloggningskoder visas direkt på inloggningssidan.</p>';
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+			if ( isset( $_GET['pus_demo'] ) ) {
+				echo '<div class="notice notice-success"><p>Demodata är skapad. Logga in på portalen som anna@demo.test.</p></div>';
+			}
+			if ( get_option( 'pus_demo_seeded' ) ) {
+				echo '<p>Demodata finns redan.</p>';
+			} else {
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+				self::form_fields( 'pus_demo_seed' );
+				echo '<button class="button">Skapa demodata</button> <span class="description">Två föreningar, testkonton och ansökningar i alla statusar.</span></form>';
+			}
+		}
 		echo '</div>';
 	}
 
@@ -601,6 +618,7 @@ class PUS_Admin {
 				'from_email'    => sanitize_email( self::post( 'from_email' ) ),
 				'copy_admins'   => empty( $_POST['copy_admins'] ) ? 0 : 1,
 				'national_link' => esc_url_raw( self::post( 'national_link' ) ),
+				'display_mode'  => 'theme' === self::post( 'display_mode' ) ? 'theme' : 'app',
 			)
 		);
 		self::back( 'pus-settings', array(), 'Inställningarna är sparade.' );

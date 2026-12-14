@@ -1,6 +1,6 @@
 <?php
 /**
- * Front-end portal: pages (shortcodes), access control and form handlers.
+ * Front-end portal: pages (shortcodes), layout, access control and form handlers.
  *
  * @package PusPortal
  */
@@ -20,11 +20,27 @@ class PUS_Portal {
 	const PROTECTED_PAGES = array( 'dashboard', 'new', 'application', 'archive', 'profile', 'association' );
 
 	/**
+	 * Pages shown with the centred sign-in layout.
+	 *
+	 * @var string[]
+	 */
+	const AUTH_PAGES = array( 'login', 'join' );
+
+	/**
+	 * True while the plugin's own page template renders (layout comes from the template).
+	 *
+	 * @var bool
+	 */
+	public static $in_template = false;
+
+	/**
 	 * Hooks.
 	 */
 	public static function init() {
 		add_action( 'template_redirect', array( __CLASS__, 'guard' ), 1 );
-		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_filter( 'template_include', array( __CLASS__, 'template' ), 99 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ), 1000 );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 
 		$shortcodes = array(
 			'pus_login'           => 'sc_login',
@@ -122,6 +138,16 @@ class PUS_Portal {
 	}
 
 	/**
+	 * App mode (default): portal pages use the plugin's own clean page template.
+	 * Theme mode: pages render inside the theme (Divi) layout.
+	 *
+	 * @return bool
+	 */
+	public static function app_mode() {
+		return 'theme' !== PUS_Mail::settings()['display_mode'];
+	}
+
+	/**
 	 * Access control and no-cache for portal pages. Runs before output.
 	 */
 	public static function guard() {
@@ -146,11 +172,48 @@ class PUS_Portal {
 	}
 
 	/**
-	 * Styles on portal pages only.
+	 * Use the plugin's page template in app mode.
+	 *
+	 * @param string $template Template path.
+	 * @return string
+	 */
+	public static function template( $template ) {
+		if ( '' !== self::current_key() && self::app_mode() ) {
+			return PUS_DIR . 'templates/app-page.php';
+		}
+		return $template;
+	}
+
+	/**
+	 * Body classes.
+	 *
+	 * @param string[] $classes Classes.
+	 * @return string[]
+	 */
+	public static function body_class( $classes ) {
+		if ( '' !== self::current_key() ) {
+			$classes[] = 'pus-body';
+			$classes[] = self::app_mode() ? 'pus-body--app' : 'pus-body--theme';
+		}
+		return $classes;
+	}
+
+	/**
+	 * Assets on portal pages only. In app mode the theme's styles are removed so the
+	 * portal looks the same whatever theme is active.
 	 */
 	public static function enqueue() {
 		if ( '' === self::current_key() ) {
 			return;
+		}
+		if ( self::app_mode() ) {
+			global $wp_styles;
+			foreach ( (array) $wp_styles->queue as $handle ) {
+				$src = isset( $wp_styles->registered[ $handle ] ) ? (string) $wp_styles->registered[ $handle ]->src : '';
+				if ( false !== strpos( $src, '/themes/' ) || false !== strpos( $src, '/et-cache/' ) || 0 === strpos( $handle, 'divi' ) || 0 === strpos( $handle, 'et-' ) || 'global-styles' === $handle ) {
+					wp_dequeue_style( $handle );
+				}
+			}
 		}
 		wp_enqueue_style( 'pus-portal', PUS_URL . 'assets/css/portal.css', array(), PUS_VERSION );
 		wp_enqueue_script( 'pus-portal', PUS_URL . 'assets/js/portal.js', array(), PUS_VERSION, true );
@@ -196,36 +259,131 @@ class PUS_Portal {
 	}
 
 	/**
-	 * Wrap page content with the shared portal header.
+	 * Initials for an avatar, e.g. "Anna Andersson" → "AA".
 	 *
-	 * @param string $active  Active nav key.
-	 * @param string $content Inner HTML.
+	 * @param string $name Name.
 	 * @return string
 	 */
-	private static function shell( $active, $content ) {
-		return '<div class="pus-portal">' . self::render( 'header', array( 'active' => $active, 'ctx' => self::context() ) ) . self::notices() . '<div class="pus-main">' . $content . '</div></div>';
+	public static function initials( $name ) {
+		$parts = preg_split( '/\s+/', trim( (string) $name ) );
+		$out   = '';
+		foreach ( array_slice( array_filter( (array) $parts ), 0, 2 ) as $part ) {
+			$out .= mb_strtoupper( mb_substr( $part, 0, 1 ) );
+		}
+		return '' === $out ? '?' : $out;
 	}
 
 	/**
-	 * Context for protected shortcodes or an error box when the user has no association.
+	 * First name for greetings.
 	 *
-	 * @param string $active Active nav key.
-	 * @param string $html   Output for error.
+	 * @param string $name Name.
+	 * @return string
+	 */
+	public static function first_name( $name ) {
+		$parts = preg_split( '/\s+/', trim( (string) $name ) );
+		return isset( $parts[0] ) ? $parts[0] : '';
+	}
+
+	/**
+	 * Status badge markup.
+	 *
+	 * @param string $status Status key.
+	 * @param string $size   '' or 'lg'.
+	 * @return string
+	 */
+	public static function badge( $status, $size = '' ) {
+		return sprintf(
+			'<span class="pus-badge pus-badge--%1$s%2$s"><span class="pus-badge__dot" aria-hidden="true"></span>%3$s</span>',
+			esc_attr( $status ),
+			$size ? ' pus-badge--' . esc_attr( $size ) : '',
+			esc_html( PUS_Statuses::label( $status ) )
+		);
+	}
+
+	/**
+	 * Filter group for a status (overview tabs).
+	 *
+	 * @param string $status Status key.
+	 * @return string action|progress|decided
+	 */
+	public static function status_group( $status ) {
+		if ( PUS_Statuses::SUPPLEMENT === $status ) {
+			return 'action';
+		}
+		if ( in_array( $status, array( PUS_Statuses::SUBMITTED, PUS_Statuses::REVIEW ), true ) ) {
+			return 'progress';
+		}
+		return 'decided';
+	}
+
+	/**
+	 * Active navigation key for a page key.
+	 *
+	 * @param string $key Page key.
+	 * @return string
+	 */
+	public static function nav_key( $key ) {
+		if ( 'application' === $key ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+			$app = isset( $_GET['id'] ) ? PUS_Data::get_application( absint( $_GET['id'] ) ) : null;
+			return ( $app && $app->archived ) ? 'archive' : 'dashboard';
+		}
+		return $key;
+	}
+
+	/**
+	 * Wrap content in the full layout (app shell or sign-in layout).
+	 *
+	 * @param string $key     Page key.
+	 * @param string $content Inner HTML.
+	 * @return string
+	 */
+	public static function layout( $key, $content ) {
+		$ctx = self::context();
+		if ( in_array( $key, self::AUTH_PAGES, true ) || ! $ctx ) {
+			return self::render( 'layout-auth', array( 'content' => $content ) );
+		}
+		return self::render(
+			'layout-app',
+			array(
+				'content' => $content,
+				'active'  => self::nav_key( $key ),
+				'ctx'     => $ctx,
+			)
+		);
+	}
+
+	/**
+	 * Shortcode output: inner content only inside the plugin template, full layout inside a theme.
+	 *
+	 * @param string $key     Page key.
+	 * @param string $content Inner HTML.
+	 * @return string
+	 */
+	private static function shell( $key, $content ) {
+		return self::$in_template ? $content : '<div class="pus-embedded">' . self::layout( $key, $content ) . '</div>';
+	}
+
+	/**
+	 * Context for protected shortcodes, or sets $html to a message when the user has no association.
+	 *
+	 * @param string $key  Page key.
+	 * @param string $html Output when null is returned.
 	 * @return array|null
 	 */
-	private static function require_member( $active, &$html ) {
+	private static function require_member( $key, &$html ) {
 		$ctx = self::context();
 		if ( ! $ctx ) {
-			$html = '<div class="pus-portal"><div class="pus-card"><p>Du behöver <a href="' . esc_url( self::page_url( 'login' ) ) . '">logga in</a>.</p></div></div>';
+			$html = self::shell( 'login', '<div class="pus-card pus-card--pad"><p>Du behöver <a href="' . esc_url( self::page_url( 'login' ) ) . '">logga in</a>.</p></div>' );
 			return null;
 		}
 		if ( ! $ctx['association'] ) {
-			$inner = '<div class="pus-card"><h2>Inget föreningskonto</h2><p>Ditt konto är inte kopplat till någon förening.</p>';
+			$inner = '<div class="pus-empty">' . PUS_Icons::get( 'users', 'pus-empty__icon' ) . '<h2>Inget föreningskonto</h2><p>Ditt konto är inte kopplat till någon förening.</p>';
 			if ( current_user_can( 'pus_manage' ) ) {
-				$inner .= '<p><a class="pus-btn" href="' . esc_url( admin_url( 'admin.php?page=pus-portal' ) ) . '">Till styrelsens vy</a></p>';
+				$inner .= '<p><a class="pus-btn pus-btn--primary" href="' . esc_url( admin_url( 'admin.php?page=pus-portal' ) ) . '">Till styrelsens vy</a></p>';
 			}
 			$inner .= '</div>';
-			$html   = self::shell( $active, $inner );
+			$html   = self::shell( $key, $inner );
 			return null;
 		}
 		return $ctx;
@@ -248,7 +406,7 @@ class PUS_Portal {
 			'code_expired'      => array( 'error', 'Koden har gått ut eller använts för många gånger. Begär en ny kod.' ),
 			'logged_out'        => array( 'success', 'Du är utloggad.' ),
 			'submitted'         => array( 'success', 'Tack! Ansökan är inskickad. Du får ett mejl när något händer.' ),
-			'supplemented'      => array( 'success', 'Kompletteringen är inskickad.' ),
+			'supplemented'      => array( 'success', 'Kompletteringen är inskickad. Styrelsen går igenom den.' ),
 			'archived'          => array( 'success', 'Ansökan är arkiverad.' ),
 			'profile_saved'     => array( 'success', 'Profilen är sparad.' ),
 			'association_saved' => array( 'success', 'Föreningens uppgifter är sparade.' ),
@@ -300,9 +458,15 @@ class PUS_Portal {
 		}
 		$out = '';
 		foreach ( $items as $item ) {
-			$out .= sprintf( '<div class="pus-notice pus-notice--%1$s" role="%2$s">%3$s</div>', esc_attr( $item[0] ), 'error' === $item[0] ? 'alert' : 'status', esc_html( $item[1] ) );
+			$out .= sprintf(
+				'<div class="pus-alert pus-alert--%1$s" role="%2$s">%3$s<span>%4$s</span></div>',
+				esc_attr( $item[0] ),
+				'error' === $item[0] ? 'alert' : 'status',
+				PUS_Icons::get( 'error' === $item[0] ? 'alert' : 'check' ),
+				esc_html( $item[1] )
+			);
 		}
-		return $out;
+		return $out ? '<div class="pus-alerts">' . $out . '</div>' : '';
 	}
 
 	/* ------------------------------------------------------------------
@@ -323,14 +487,18 @@ class PUS_Portal {
 		if ( 'code' === $step && PUS_Auth::dev_mode() && $email ) {
 			$dev_code = (string) get_transient( 'pus_dev_code_' . md5( strtolower( $email ) ) );
 		}
-		return '<div class="pus-portal pus-portal--narrow">' . self::notices() . self::render(
+		return self::shell(
 			'login',
-			array(
-				'step'     => $step,
-				'email'    => $email,
-				'dev_code' => $dev_code,
+			self::render(
+				'login',
+				array(
+					'step'     => $step,
+					'email'    => $email,
+					'dev_code' => $dev_code,
+					'demo'     => PUS_Auth::dev_mode() ? PUS_Demo::accounts() : array(),
+				)
 			)
-		) . '</div>';
+		);
 	}
 
 	/**
@@ -344,15 +512,14 @@ class PUS_Portal {
 		if ( ! $ctx ) {
 			return $html;
 		}
-		$apps = PUS_Data::get_association_applications( $ctx['association']->id, false );
 		return self::shell(
 			'dashboard',
 			self::render(
-				'list',
+				'overview',
 				array(
-					'apps'     => $apps,
-					'archived' => false,
-					'ctx'      => $ctx,
+					'ctx'   => $ctx,
+					'apps'  => PUS_Data::get_association_applications( $ctx['association']->id, false ),
+					'stats' => PUS_Data::association_stats( $ctx['association']->id ),
 				)
 			)
 		);
@@ -369,15 +536,13 @@ class PUS_Portal {
 		if ( ! $ctx ) {
 			return $html;
 		}
-		$apps = PUS_Data::get_association_applications( $ctx['association']->id, true );
 		return self::shell(
 			'archive',
 			self::render(
-				'list',
+				'archive',
 				array(
-					'apps'     => $apps,
-					'archived' => true,
-					'ctx'      => $ctx,
+					'ctx'  => $ctx,
+					'apps' => PUS_Data::get_association_applications( $ctx['association']->id, true ),
 				)
 			)
 		);
@@ -420,17 +585,20 @@ class PUS_Portal {
 	 */
 	public static function sc_application() {
 		$html = '';
-		$ctx  = self::require_member( 'dashboard', $html );
+		$ctx  = self::require_member( 'application', $html );
 		if ( ! $ctx ) {
 			return $html;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 		$app = isset( $_GET['id'] ) ? PUS_Data::get_application( absint( $_GET['id'] ) ) : null;
 		if ( ! $app || (int) $app->association_id !== (int) $ctx['association']->id ) {
-			return self::shell( 'dashboard', '<div class="pus-card"><h2>Ansökan hittades inte</h2><p>Ansökan finns inte eller tillhör en annan förening.</p><p><a href="' . esc_url( self::page_url( 'dashboard' ) ) . '">Till ansökningarna</a></p></div>' );
+			return self::shell(
+				'application',
+				'<div class="pus-empty">' . PUS_Icons::get( 'search', 'pus-empty__icon' ) . '<h2>Ansökan hittades inte</h2><p>Ansökan finns inte eller tillhör en annan förening.</p><p><a class="pus-btn pus-btn--secondary" href="' . esc_url( self::page_url( 'dashboard' ) ) . '">Till översikten</a></p></div>'
+			);
 		}
 		return self::shell(
-			$app->archived ? 'archive' : 'dashboard',
+			'application',
 			self::render(
 				'application',
 				array(
@@ -469,7 +637,7 @@ class PUS_Portal {
 			return $html;
 		}
 		if ( ! $ctx['is_admin'] ) {
-			return self::shell( 'association', '<div class="pus-card"><h2>Föreningsinställningar</h2><p>Bara föreningens admin kan ändra inställningarna.</p></div>' );
+			return self::shell( 'association', '<div class="pus-empty">' . PUS_Icons::get( 'shield', 'pus-empty__icon' ) . '<h2>Bara för föreningens admin</h2><p>Det är föreningens admin som ändrar föreningens uppgifter och medlemmar.</p></div>' );
 		}
 		return self::shell(
 			'association',
@@ -489,7 +657,7 @@ class PUS_Portal {
 	 * @return string
 	 */
 	public static function sc_join_request() {
-		return '<div class="pus-portal pus-portal--narrow">' . self::notices() . self::render( 'join-request', array( 'settings' => PUS_Mail::settings() ) ) . '</div>';
+		return self::shell( 'join', self::render( 'join-request', array( 'settings' => PUS_Mail::settings() ) ) );
 	}
 
 	/* ------------------------------------------------------------------

@@ -24,6 +24,7 @@ class PUS_Mail {
 			'from_email'    => '',
 			'copy_admins'   => 1,
 			'national_link' => '',
+			'display_mode'  => 'app',
 		);
 		$saved    = get_option( 'pus_settings', array() );
 		return wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
