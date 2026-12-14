@@ -1,0 +1,37 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Pingst Ung Stockholm – ansökningsportal (lokal test)",
+		"description": "Uses the pus-portal folder from this repo (mounted by the CLI) in test mode with demo data.",
+		"author": "Tp-Creator"
+	},
+	"landingPage": "/portal/logga-in/",
+	"login": false,
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"steps": [
+		{
+			"step": "defineWpConfigConsts",
+			"consts": {
+				"WP_ENVIRONMENT_TYPE": "local"
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"blogname": "Pingst Ung Stockholm",
+				"permalink_structure": "/%postname%/"
+			}
+		},
+		{
+			"step": "activatePlugin",
+			"pluginPath": "pus-portal/pus-portal.php"
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php require_once '/wordpress/wp-load.php'; flush_rewrite_rules(); PUS_Demo::seed();"
+		}
+	]
+}

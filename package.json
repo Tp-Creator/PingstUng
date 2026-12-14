@@ -1,0 +1,11 @@
+{
+	"name": "pingstung-portal",
+	"private": true,
+	"description": "Local test site for the pus-portal WordPress plugin (WordPress Playground, needs Node.js 24 or newer).",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"start": "npx -y @wp-playground/cli@latest server --port=9400 --mount=./pus-portal:/wordpress/wp-content/plugins/pus-portal --blueprint=./playground/local.json"
+	}
+}

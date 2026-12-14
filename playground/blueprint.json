@@ -6,6 +6,7 @@
 		"author": "Tp-Creator"
 	},
 	"landingPage": "/portal/logga-in/",
+	"login": false,
 	"preferredVersions": {
 		"php": "8.3",
 		"wp": "latest"
@@ -29,7 +30,7 @@
 			"pluginData": {
 				"resource": "git:directory",
 				"url": "https://github.com/Tp-Creator/PingstUng",
-				"ref": "main",
+				"ref": "claude/portal-redesign",
 				"refType": "branch",
 				"path": "pus-portal"
 			},
