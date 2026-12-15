@@ -6,7 +6,8 @@ Fullständig bakgrund och alla beslut: se `HANDOFF.md`. Läs den först i varje 
 ## Arbetssätt
 - Svara på svenska. Kod, filnamn och kommentarer på engelska.
 - Börja varje större uppgift i Plan-läge. Ställ frågor när något är oklart i stället för att gissa.
-- Bygg och testa alltid lokalt (LocalWP). Rör aldrig live-sajten. Ingen SSH finns, bara SFTP som användaren sköter själv.
+- Bygg och testa alltid lokalt (LocalWP). Rör aldrig live-sajten. Ingen SSH finns, bara SFTP.
+- Portalen driftsätts med GitHub Actions (SFTP) till portalens subdomän när `main` ändras. Huvudsajten pingstungsthlm.nu skrivs aldrig till.
 - All egen kod ligger i pluginet `pus-portal`, aldrig i Divi eller temat.
 - Minimal viable product först. Säg till om något verkar för invecklat.
 - Ge ett sätt att verifiera varje ändring (skärmdump i Browser-panelen eller test).

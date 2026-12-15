@@ -1,0 +1,71 @@
+# Deploy the plugin to the portal site on one.com when main changes (or when started by hand).
+# Only the portal's own plugin folder is written. The main website is never touched.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway.
+concurrency:
+  group: deploy-portal
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Upload to one.com
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Secrets and settings live in this environment (Settings → Environments → portal).
+    # Add "Required reviewers" there if every deploy should wait for an approval.
+    environment:
+      name: portal
+      url: ${{ vars.PORTAL_URL }}
+    env:
+      SFTP_HOST: ${{ secrets.SFTP_HOST }}
+      SFTP_PORT: ${{ vars.SFTP_PORT }}
+      SFTP_USER: ${{ secrets.SFTP_USER }}
+      SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+      SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+      PORTAL_PLUGINS_DIR: ${{ vars.PORTAL_PLUGINS_DIR }}
+      PORTAL_URL: ${{ vars.PORTAL_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Check settings
+        run: |
+          missing=0
+          for v in SFTP_HOST SFTP_USER SFTP_PASSWORD PORTAL_PLUGINS_DIR PORTAL_URL; do
+            if [ -z "${!v}" ]; then echo "::error::$v is missing in the 'portal' environment."; missing=1; fi
+          done
+          exit $missing
+
+      - name: Upload, verify and switch to the new version
+        run: .github/scripts/deploy-sftp.sh upload
+
+      - name: Smoke test the live portal
+        id: smoke
+        run: |
+          version="$(sed -n "s/^define( 'PUS_VERSION', '\(.*\)' );/\1/p" pus-portal/pus-portal.php)"
+          .github/scripts/smoke-test.sh "$PORTAL_URL" "$version"
+
+      - name: Remove the previous version
+        if: success()
+        run: .github/scripts/deploy-sftp.sh finalize
+
+      - name: Roll back to the previous version
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          .github/scripts/deploy-sftp.sh rollback
+          echo "::error::The new version failed the smoke test and was rolled back. The site runs the previous version."

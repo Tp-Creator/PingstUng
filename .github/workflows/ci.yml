@@ -1,0 +1,61 @@
+# Checks on every push and pull request, and before every deploy.
+name: Test
+
+on:
+  push:
+    branches-ignore: [main] # main is tested by the deploy workflow, which calls this one.
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP, scripts and a test site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP syntax (all plugin files)
+        run: |
+          php --version | head -1
+          find pus-portal -name '*.php' -print0 | xargs -0 -n1 php -l | grep -v '^No syntax errors' || true
+          find pus-portal -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Shell scripts
+        run: shellcheck .github/scripts/*.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Start a WordPress test site with the plugin (WordPress Playground)
+        run: |
+          npx -y @wp-playground/cli@latest server --port=9400 \
+            --mount=./pus-portal:/wordpress/wp-content/plugins/pus-portal \
+            --blueprint=./playground/local.json > playground.log 2>&1 &
+          for _ in $(seq 1 60); do
+            grep -q 'Ready' playground.log && break
+            sleep 3
+          done
+          cat playground.log
+
+      - name: Smoke test the test site
+        env:
+          SMOKE_SKIP_HTACCESS: 1 # Playground has no Apache, so .htaccess rules do not apply there.
+        run: |
+          version="$(sed -n "s/^define( 'PUS_VERSION', '\(.*\)' );/\1/p" pus-portal/pus-portal.php)"
+          .github/scripts/smoke-test.sh http://127.0.0.1:9400 "$version"
+
+      - name: Build the plugin zip
+        run: zip -qr pus-portal.zip pus-portal -x '*.DS_Store'
+
+      - name: Save the zip (download it under the run's Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: pus-portal
+          path: pus-portal.zip
+          retention-days: 30

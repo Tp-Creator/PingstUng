@@ -98,7 +98,26 @@ På pingstungsthlm.nu: *Utseende* → *Menyer* → *Anpassade länkar*: URL `htt
 #top-menu li.pus-login-button a:hover { opacity: 0.9; }
 ```
 
-**Uppdatera senare:** ladda upp en ny zip på samma sätt (WordPress frågar om den ska ersätta den gamla). Data ligger kvar.
+**Uppdatera senare:** automatiskt med GitHub Actions (nästa avsnitt), eller ladda upp en ny zip på samma sätt. Data ligger kvar.
+
+## Automatisk uppladdning med GitHub Actions
+
+När något hamnar på `main` testar GitHub pluginet, laddar upp det till portalens subdomän på one.com, kontrollerar att sajten svarar och **backar automatiskt** till förra versionen om något gått fel. Huvudsajten rörs aldrig: skriptet vägrar skriva till `pingstungsthlm.nu`-mappen och skriver bara i `wp-content/plugins/pus-portal`.
+
+**Engångsinställning (ca 15 minuter)**
+
+1. **one.com:** skapa subdomänen och installera WordPress där (se avsnittet ovan). Aktivera **SSH & SFTP** i kontrollpanelen och notera *värd*, *användarnamn* och *lösenord* ([one.coms guide](https://help.one.com/hc/en-us/articles/115005585689)).
+2. **Hitta plugin-mappen:** öppna *File Manager* i kontrollpanelen och leta upp subdomänens `wp-content/plugins`. Sökvägen från översta nivån, t.ex. `portal.pingstungsthlm.nu/wp-content/plugins`, behöver du i nästa steg.
+3. **GitHub:** repot → *Settings* → *Environments* → *New environment* → namnge den `portal`. Lägg till:
+   - *Environment secrets:* `SFTP_HOST`, `SFTP_USER`, `SFTP_PASSWORD` (från steg 1).
+   - *Environment variables:* `PORTAL_PLUGINS_DIR` (från steg 2) och `PORTAL_URL` (t.ex. `https://portal.pingstungsthlm.nu`). `SFTP_PORT` bara om porten inte är 22.
+   - Valfritt: *Required reviewers* med dig själv, så väntar varje uppladdning på ditt godkännande.
+4. **Serverns nyckel:** *Actions* → *Deploy* → *Run workflow*. Första gången stoppar den med "SFTP_KNOWN_HOSTS is not set" och skriver ut serverns nyckelrader i loggen. Kopiera raderna till en ny secret `SFTP_KNOWN_HOSTS`. Då vägrar uppladdningen senare om någon utger sig för att vara servern.
+5. Kör *Deploy* igen. När den är grön: logga in i subdomänens WordPress → *Tillägg* → aktivera **Pingst Ung Stockholm – ansökningsportal** (bara första gången).
+
+**Sedan:** gör ändringar på en gren och slå ihop med `main` (eller be Claude göra det). Uppladdningen sker automatiskt. Under *Actions* ser du varje körning; en röd markering betyder att sajten ligger kvar på förra versionen. Zip-filen för manuell installation finns under varje körning → *Artifacts*.
+
+Bra att veta: höj versionsnumret i `pus-portal/pus-portal.php` (både `Version:` och `PUS_VERSION`) vid varje ändring, så kontrollerar testet att just den versionen är ute.
 
 ## Sidhuvudet (samma meny som huvudsajten)
 
@@ -130,6 +149,8 @@ pus-portal/                 Pluginet (det som laddas upp)
   assets/fonts/             Poppins (som huvudsajten), med licens
 playground/blueprint.json   Testsajt i webbläsaren (installerar pluginet från GitHub)
 playground/local.json       Lokal testsajt med npm start (använder mappen pus-portal/)
+.github/workflows/          Test (varje push) och Deploy (main → one.com)
+.github/scripts/            SFTP-uppladdning med kontroll och återställning, röktest
 package.json                Kommandot npm start
 CLAUDE.md, HANDOFF.md       Instruktioner och beslut
 ```
