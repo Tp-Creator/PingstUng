@@ -25,7 +25,7 @@ if ( $pus_ctx ) {
 		$pus_account[] = array( 'Min profil', PUS_Portal::page_url( 'profile' ), 'user', true );
 	}
 	if ( current_user_can( 'pus_manage' ) ) {
-		$pus_account[] = array( 'Styrelsens vy', admin_url( 'admin.php?page=pus-portal' ), 'settings', false );
+		$pus_account[] = array( 'Styrelsens vy', PUS_Board::url(), 'settings', false );
 	}
 }
 ?>

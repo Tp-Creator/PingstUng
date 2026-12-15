@@ -122,12 +122,16 @@
 		}
 	} );
 
-	/* List filter tabs and search. */
+	/* List filter tabs, search and select filters (e.g. association and type on the board). */
 	var tabs = $$( '[data-pus-filter]' );
 	var search = document.querySelector( '[data-pus-search]' );
+	var selects = $$( 'select[data-pus-attr]' );
 	var items = $$( '.pus-list__item' );
 	var none = document.querySelector( '.pus-list__none' );
-	var active = 'all';
+	var activeTab = tabs.filter( function ( tab ) {
+		return tab.classList.contains( 'is-active' );
+	} )[ 0 ];
+	var active = activeTab ? activeTab.getAttribute( 'data-pus-filter' ) : 'all';
 
 	function applyFilter() {
 		var query = search ? search.value.trim().toLowerCase() : '';
@@ -135,7 +139,10 @@
 		items.forEach( function ( item ) {
 			var okGroup = active === 'all' || item.getAttribute( 'data-group' ) === active;
 			var okSearch = ! query || ( item.getAttribute( 'data-search' ) || '' ).indexOf( query ) !== -1;
-			item.hidden = ! ( okGroup && okSearch );
+			var okSelects = selects.every( function ( select ) {
+				return ! select.value || item.getAttribute( 'data-' + select.getAttribute( 'data-pus-attr' ) ) === select.value;
+			} );
+			item.hidden = ! ( okGroup && okSearch && okSelects );
 			if ( ! item.hidden ) {
 				shown++;
 			}
@@ -154,11 +161,43 @@
 				other.setAttribute( 'aria-pressed', on ? 'true' : 'false' );
 			} );
 			applyFilter();
+			// Keep the tab in the address so "back" returns to it.
+			if ( window.history.replaceState && /[?&]vy=ansokningar/.test( window.location.search ) ) {
+				var url = new URL( window.location.href );
+				url.searchParams.set( 'flik', active );
+				window.history.replaceState( null, '', url );
+			}
 		} );
 	} );
 	if ( search ) {
 		search.addEventListener( 'input', applyFilter );
 	}
+	selects.forEach( function ( select ) {
+		select.addEventListener( 'change', applyFilter );
+	} );
+	if ( items.length && ( tabs.length || selects.length ) ) {
+		applyFilter();
+	}
+
+	/* Board decision: a message is required for supplement and rejection. */
+	$$( 'form[data-pus-decide]' ).forEach( function ( form ) {
+		var message = form.querySelector( 'textarea[name="message"]' );
+		var placeholders = {
+			approved: 'Valfri hälsning, till exempel villkor för bidraget',
+			supplement: 'Skriv vad som saknas, till exempel en budget per deltagare',
+			rejected: 'Skriv en kort motivering till beslutet',
+			paid: 'Valfritt, till exempel datum för utbetalningen',
+			review: 'Valfritt meddelande'
+		};
+		form.addEventListener( 'change', function ( event ) {
+			if ( event.target.name !== 'status' || ! message ) {
+				return;
+			}
+			var value = event.target.value;
+			message.required = value === 'supplement' || value === 'rejected';
+			message.placeholder = placeholders[ value ] || '';
+		} );
+	} );
 
 	/* Drop zones: list selected files and highlight on drag. */
 	function formatSize( bytes ) {

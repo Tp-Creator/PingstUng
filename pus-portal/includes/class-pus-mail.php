@@ -124,7 +124,7 @@ class PUS_Mail {
 		self::send(
 			self::board_recipients(),
 			$subject,
-			"Hej!\n\n{$subject}.\n\nSe ärendet här:\n" . admin_url( 'admin.php?page=pus-portal&application=' . (int) $application->id )
+			"Hej!\n\n{$subject}.\n\nSe ärendet här:\n" . PUS_Board::url( 'ansokan', array( 'id' => (int) $application->id ) )
 		);
 	}
 
@@ -135,7 +135,7 @@ class PUS_Mail {
 		self::send(
 			self::board_recipients(),
 			'Ny förfrågan från förening',
-			"Hej!\n\nEn ny förening har skickat en förfrågan om att få använda ansökningsportalen.\n\nSe förfrågan här:\n" . admin_url( 'admin.php?page=pus-requests' )
+			"Hej!\n\nEn ny förening har skickat en förfrågan om att få använda ansökningsportalen.\n\nSe förfrågan här:\n" . PUS_Board::url( 'forfragningar' )
 		);
 	}
 

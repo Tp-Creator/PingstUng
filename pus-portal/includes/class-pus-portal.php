@@ -17,7 +17,7 @@ class PUS_Portal {
 	 *
 	 * @var string[]
 	 */
-	const PROTECTED_PAGES = array( 'dashboard', 'new', 'application', 'archive', 'profile', 'association' );
+	const PROTECTED_PAGES = array( 'dashboard', 'new', 'application', 'archive', 'profile', 'association', 'board' );
 
 	/**
 	 * Pages shown with the centred sign-in layout.
@@ -169,6 +169,14 @@ class PUS_Portal {
 		}
 		if ( in_array( $key, self::PROTECTED_PAGES, true ) && ! is_user_logged_in() ) {
 			self::redirect( 'login' );
+		}
+		if ( 'board' === $key && ! current_user_can( 'pus_manage' ) ) {
+			self::redirect( 'dashboard' );
+		}
+		// Board members without an association use the board view as their start page.
+		if ( 'board' !== $key && in_array( $key, self::PROTECTED_PAGES, true ) && current_user_can( 'pus_manage' ) && ! PUS_Data::user_association_id( get_current_user_id() ) ) {
+			wp_safe_redirect( PUS_Board::url() );
+			exit;
 		}
 	}
 
@@ -324,6 +332,9 @@ class PUS_Portal {
 	 * @return string
 	 */
 	public static function nav_key( $key ) {
+		if ( 'board' === $key ) {
+			return PUS_Board::nav_key();
+		}
 		if ( 'application' === $key ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 			$app = isset( $_GET['id'] ) ? PUS_Data::get_application( absint( $_GET['id'] ) ) : null;
@@ -365,6 +376,7 @@ class PUS_Portal {
 				'active'  => self::nav_key( $key ),
 				'ctx'     => $ctx,
 				'site'    => $site_header,
+				'board'   => 'board' === $key && current_user_can( 'pus_manage' ),
 			)
 		);
 	}
@@ -440,7 +452,7 @@ class PUS_Portal {
 	 * @param string $content Inner HTML.
 	 * @return string
 	 */
-	private static function shell( $key, $content ) {
+	public static function shell( $key, $content ) {
 		return self::$in_template ? $content : '<div class="pus-embedded">' . self::layout( $key, $content ) . '</div>';
 	}
 
@@ -460,7 +472,7 @@ class PUS_Portal {
 		if ( ! $ctx['association'] ) {
 			$inner = '<div class="pus-empty">' . PUS_Icons::get( 'users', 'pus-empty__icon' ) . '<h2>Inget föreningskonto</h2><p>Ditt konto är inte kopplat till någon förening.</p>';
 			if ( current_user_can( 'pus_manage' ) ) {
-				$inner .= '<p><a class="pus-btn pus-btn--primary" href="' . esc_url( admin_url( 'admin.php?page=pus-portal' ) ) . '">Till styrelsens vy</a></p>';
+				$inner .= '<p><a class="pus-btn pus-btn--primary" href="' . esc_url( PUS_Board::url() ) . '">Till styrelsens vy</a></p>';
 			}
 			$inner .= '</div>';
 			$html   = self::shell( $key, $inner );

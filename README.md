@@ -29,7 +29,7 @@ Inget sparas: stänger du fliken är allt borta, och nästa gång börjar du fr�
 
 **Alternativ: Playground lokalt (snabbast när du ändrar kod).** Kräver [Node.js](https://nodejs.org) 24 eller senare. Kör `npm start` i repots mapp och öppna <http://127.0.0.1:9400/>. Sajten använder mappen `pus-portal/` direkt, så ändringar syns när du laddar om. Inget sparas när du stoppar den (Ctrl+C).
 
-## Vad som finns (version 0.3.0)
+## Vad som finns (version 0.4.0)
 
 **Föreningarnas portal**
 
@@ -50,12 +50,14 @@ Sidorna skapas automatiskt när pluginet aktiveras. Kortkoden måste finnas kvar
 - **Egen layout (standard, rekommenderas):** portalen visas utan temats sidhuvud och sidfot, som en egen app. Text du skriver på sidorna i WordPress visas ovanför portalens innehåll.
 - **Inuti temat (Divi):** portalen visas i temats sidmall, med Divis sidhuvud, sidfot och de moduler du lagt runt kortkoden.
 
-**Minimal styrelsevy i wp-admin** (menyn *Ansökningsportal*), så att flödet går att testa innan del 2 byggs:
-- Ansökningar: lista, filtrera på status, ändra status med meddelande (motivering vid Avslag, vad som saknas vid Komplettering), radera permanent (bara WordPress-administratörer).
-- Föreningar: skapa förening med första admin, ändra namn och bankgiro, hantera medlemmar.
-- Förfrågningar: förfrågningar från nya föreningar, knapp för att skapa föreningen.
-- Ansökningstyper: namn, beskrivning, procent, tak, text efter taket (t.ex. "per termin"), kopplat Forminator-formulär.
-- Inställningar: mejl till styrelsen, avsändare, kopia till förenings-admins, länk till Pingst ung nationellt, visning, demodata (bara i testläge).
+**Styrelsens vy** på `/portal/styrelsen/` (kortkod `[pus_board]`), i samma gränssnitt som föreningarna men med styrelsens meny. Styrelsen hamnar här direkt efter inloggning. Testa som *Sara Styrelse* i testläget.
+- **Översikt:** nyckeltal (att granska, väntar på komplettering, att betala ut, utbetalt i år), listorna *Att granska* och *Att betala ut* med äldst först och hur länge de har väntat, senaste händelser, och en ruta när nya föreningar har hört av sig.
+- **Ansökningar:** flikar per status (Att granska, Komplettering, Att betala ut, Betalda, Avslag, Alla), sök, filter på förening och typ, export till Excel (CSV).
+- **Ansökan:** beslutspanel med tydliga val (Godkänn, Begär komplettering, Avslå, Markera som betald, Ändra beslut). Meddelande krävs vid komplettering och avslag, och föreningen får mejl om du inte bockar ur. Interna anteckningar som bara styrelsen ser. Bankgiro för utbetalning, med varning om det har ändrats sedan ansökan skickades. Radera (bara WordPress-administratörer).
+- **Föreningar:** lista med admin, aktiva ansökningar och utbetalt i år. Skapa förening med första admin. Per förening: uppgifter, medlemmar (lägg till, gör till admin, ta bort) och alla ansökningar.
+- **Förfrågningar:** nya föreningar som vill börja. *Skapa förening* fyller i formuläret från förfrågan och markerar den som hanterad.
+
+I wp-admin (menyn *Ansökningsportal*) finns kvar: *Inställningar* (mejl till styrelsen, avsändare, kopia till förenings-admins, länk till Pingst ung nationellt, visning, demodata i testläge) och *Ansökningstyper* (namn, beskrivning, procent, tak, text efter taket, kopplat Forminator-formulär). Menyvalet *Styrelsens vy* leder till portalen. Båda länkas från styrelsens meny.
 
 **Säkerhet och data**
 - Koder är giltiga i 10 minuter, kan användas en gång, max 5 försök, sparas bara hashade. Samma svar oavsett om adressen finns. Begränsning av antal koder per mejl och per IP.
@@ -164,7 +166,7 @@ Skapa zip-filen: `cd` till repots rot och kör `zip -r pus-portal.zip pus-portal
 3. Hur ansökningsfrist och 31 december-regeln ska visas.
 4. Ansvarig mottagare i styrelsen och avsändaradress.
 5. Länk till Pingst ung nationellt (fält finns under *Inställningar*).
-6. Del 2: styrelsens vy.
+6. Styrelsens vy (MVP finns): ska beviljat belopp kunna skilja sig från sökt belopp? Vem i styrelsen ska få mejl om vad?
 
 ## Inte med (medvetet)
 

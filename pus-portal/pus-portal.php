@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Pingst Ung Stockholm – Ansökningsportal
  * Description:       Inloggad portal där föreningar ansöker om bidrag, följer status, kompletterar och arkiverar.
- * Version:           0.3.0
+ * Version:           0.4.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Pingst Ung Stockholm
@@ -14,8 +14,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PUS_VERSION', '0.3.0' );
-define( 'PUS_DB_VERSION', '1' );
+define( 'PUS_VERSION', '0.4.0' );
+define( 'PUS_DB_VERSION', '2' );
 define( 'PUS_FILE', __FILE__ );
 define( 'PUS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PUS_URL', plugin_dir_url( __FILE__ ) );
@@ -29,6 +29,7 @@ require_once PUS_DIR . 'includes/class-pus-files.php';
 require_once PUS_DIR . 'includes/class-pus-mail.php';
 require_once PUS_DIR . 'includes/class-pus-auth.php';
 require_once PUS_DIR . 'includes/class-pus-portal.php';
+require_once PUS_DIR . 'includes/class-pus-board.php';
 require_once PUS_DIR . 'includes/class-pus-forminator.php';
 require_once PUS_DIR . 'includes/class-pus-admin.php';
 require_once PUS_DIR . 'includes/class-pus-demo.php';
@@ -43,6 +44,7 @@ add_action(
 		PUS_Files::init();
 		PUS_Auth::init();
 		PUS_Portal::init();
+		PUS_Board::init();
 		PUS_Forminator::init();
 		PUS_Demo::init();
 		if ( is_admin() ) {

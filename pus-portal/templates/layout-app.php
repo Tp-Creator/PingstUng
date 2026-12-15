@@ -3,7 +3,7 @@
  * Logged-in app shell: sidebar (desktop), top bar and tab bar (mobile), main column.
  *
  * @package PusPortal
- * @var array $args content, active, ctx.
+ * @var array $args content, active, ctx, site, board.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,6 +13,7 @@ $pus_active = $args['active'];
 $pus_user   = $pus_ctx['user'];
 $pus_assoc  = $pus_ctx['association'];
 $pus_site   = ! empty( $args['site'] ); // Site header above the shell (app mode).
+$pus_board  = ! empty( $args['board'] ); // Board view: board navigation instead of the association's.
 
 $pus_nav = array(
 	'dashboard' => array( 'Översikt', 'home' ),
@@ -25,6 +26,12 @@ $pus_tabs = array(
 	'archive'   => array( 'Arkiv', 'archive' ),
 	'profile'   => array( 'Profil', 'user' ),
 );
+$pus_tab_url = array( 'PUS_Portal', 'page_url' );
+if ( $pus_board ) {
+	$pus_board_n = PUS_Board::nav();
+	$pus_tabs    = $pus_board_n;
+	$pus_tab_url = array( 'PUS_Board', 'url' );
+}
 ?>
 <div class="pus-app<?php echo $pus_site ? ' pus-app--site' : ''; ?>">
 	<?php if ( ! $pus_site ) : ?>
@@ -36,7 +43,38 @@ $pus_tabs = array(
 			<?php echo PUS_Portal::render( 'partials/brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		<?php endif; ?>
 
-		<?php if ( $pus_assoc ) : ?>
+		<?php if ( $pus_board ) : ?>
+			<div class="pus-org pus-org--board">
+				<span class="pus-org__label">Styrelsen</span>
+				<strong class="pus-org__name">Pingst Ung Stockholm</strong>
+				<span class="pus-org__role">Bidrag och föreningar</span>
+			</div>
+
+			<nav class="pus-nav" aria-label="Styrelsens meny">
+				<?php foreach ( $pus_board_n as $pus_key => $pus_item ) : ?>
+					<a href="<?php echo esc_url( PUS_Board::url( $pus_key ) ); ?>" class="pus-nav__link<?php echo $pus_key === $pus_active ? ' is-active' : ''; ?>"<?php echo $pus_key === $pus_active ? ' aria-current="page"' : ''; ?>>
+						<?php PUS_Icons::e( $pus_item[1] ); ?><span><?php echo esc_html( $pus_item[0] ); ?></span>
+						<?php if ( $pus_item[2] ) : ?>
+							<span class="pus-nav__badge"><?php echo (int) $pus_item[2]; ?><span class="screen-reader-text"> att hantera</span></span>
+						<?php endif; ?>
+					</a>
+				<?php endforeach; ?>
+
+				<span class="pus-nav__section">Inställningar</span>
+				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . PUS_Types::POST_TYPE ) ); ?>" class="pus-nav__link">
+					<?php PUS_Icons::e( 'file' ); ?><span>Ansökningstyper</span>
+				</a>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=pus-settings' ) ); ?>" class="pus-nav__link">
+					<?php PUS_Icons::e( 'settings' ); ?><span>Portalinställningar</span>
+				</a>
+				<?php if ( $pus_assoc ) : ?>
+					<span class="pus-nav__section">Min förening</span>
+					<a href="<?php echo esc_url( PUS_Portal::page_url( 'dashboard' ) ); ?>" class="pus-nav__link">
+						<?php PUS_Icons::e( 'users' ); ?><span><?php echo esc_html( $pus_assoc->name ); ?></span>
+					</a>
+				<?php endif; ?>
+			</nav>
+		<?php elseif ( $pus_assoc ) : ?>
 			<div class="pus-org">
 				<span class="pus-org__label">Förening</span>
 				<strong class="pus-org__name"><?php echo esc_html( $pus_assoc->name ); ?></strong>
@@ -60,7 +98,7 @@ $pus_tabs = array(
 					<?php PUS_Icons::e( 'user' ); ?><span>Min profil</span>
 				</a>
 				<?php if ( current_user_can( 'pus_manage' ) ) : ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=pus-portal' ) ); ?>" class="pus-nav__link">
+					<a href="<?php echo esc_url( PUS_Board::url() ); ?>" class="pus-nav__link">
 						<?php PUS_Icons::e( 'settings' ); ?><span>Styrelsens vy</span>
 					</a>
 				<?php endif; ?>
@@ -100,11 +138,14 @@ $pus_tabs = array(
 			</header>
 		<?php endif; ?>
 
-		<?php if ( $pus_assoc ) : ?>
-			<nav class="pus-tabbar" aria-label="Portalmeny">
+		<?php if ( $pus_assoc || $pus_board ) : ?>
+			<nav class="pus-tabbar" aria-label="<?php echo $pus_board ? 'Styrelsens meny' : 'Portalmeny'; ?>">
 				<?php foreach ( $pus_tabs as $pus_key => $pus_item ) : ?>
-					<a href="<?php echo esc_url( PUS_Portal::page_url( $pus_key ) ); ?>" class="pus-tabbar__link<?php echo $pus_key === $pus_active ? ' is-active' : ''; ?>"<?php echo $pus_key === $pus_active ? ' aria-current="page"' : ''; ?>>
+					<a href="<?php echo esc_url( call_user_func( $pus_tab_url, $pus_key ) ); ?>" class="pus-tabbar__link<?php echo $pus_key === $pus_active ? ' is-active' : ''; ?>"<?php echo $pus_key === $pus_active ? ' aria-current="page"' : ''; ?>>
 						<?php PUS_Icons::e( $pus_item[1] ); ?><span><?php echo esc_html( $pus_item[0] ); ?></span>
+						<?php if ( ! empty( $pus_item[2] ) ) : ?>
+							<span class="pus-tabbar__badge" aria-hidden="true"><?php echo (int) $pus_item[2]; ?></span>
+						<?php endif; ?>
 					</a>
 				<?php endforeach; ?>
 			</nav>

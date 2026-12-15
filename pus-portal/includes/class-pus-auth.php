@@ -194,7 +194,7 @@ class PUS_Auth {
 		do_action( 'wp_login', $user->user_login, $user );
 
 		if ( ! PUS_Data::user_association_id( $user->ID ) && user_can( $user, 'pus_manage' ) ) {
-			wp_safe_redirect( admin_url( 'admin.php?page=pus-portal' ) );
+			wp_safe_redirect( PUS_Board::url() );
 			exit;
 		}
 		PUS_Portal::redirect( 'dashboard' );

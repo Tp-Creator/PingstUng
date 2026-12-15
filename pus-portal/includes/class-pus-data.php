@@ -586,13 +586,52 @@ class PUS_Data {
 	/**
 	 * History for an application, oldest first.
 	 *
-	 * @param int $application_id Application ID.
+	 * @param int  $application_id Application ID.
+	 * @param bool $include_notes Include internal board notes (never shown to applicants).
 	 * @return object[]
 	 */
-	public static function get_history( $application_id ) {
+	public static function get_history( $application_id, $include_notes = false ) {
 		global $wpdb;
 		$table = PUS_Install::table( 'history' );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE application_id = %d ORDER BY id ASC", $application_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $include_notes ) {
+			return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE application_id = %d ORDER BY id ASC", $application_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE application_id = %d AND event <> 'note' ORDER BY id ASC", $application_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Latest history entries across all applications, with application title and association.
+	 *
+	 * @param int $limit Max rows.
+	 * @return object[]
+	 */
+	public static function get_recent_history( $limit = 8 ) {
+		global $wpdb;
+		$history = PUS_Install::table( 'history' );
+		$apps    = PUS_Install::table( 'applications' );
+		return $wpdb->get_results( $wpdb->prepare( "SELECT h.*, a.title, a.association_id FROM {$history} h INNER JOIN {$apps} a ON a.id = h.application_id ORDER BY h.id DESC LIMIT %d", $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Mark a join request as handled.
+	 *
+	 * @param int $id Request ID.
+	 */
+	public static function mark_request_handled( $id ) {
+		global $wpdb;
+		$wpdb->update( PUS_Install::table( 'join_requests' ), array( 'handled' => 1 ), array( 'id' => (int) $id ), array( '%d' ), array( '%d' ) );
+	}
+
+	/**
+	 * One join request.
+	 *
+	 * @param int $id Request ID.
+	 * @return object|null
+	 */
+	public static function get_join_request( $id ) {
+		global $wpdb;
+		$table = PUS_Install::table( 'join_requests' );
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -611,6 +650,8 @@ class PUS_Data {
 				return 'Komplettering skickades in';
 			case 'archived':
 				return 'Ansökan arkiverades';
+			case 'note':
+				return 'Intern anteckning';
 			default:
 				return $entry->event;
 		}

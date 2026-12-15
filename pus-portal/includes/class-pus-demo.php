@@ -42,7 +42,7 @@ class PUS_Demo {
 			array(
 				'email' => 'sara@demo.test',
 				'name'  => 'Sara Styrelse',
-				'role'  => 'Styrelsen (wp-admin)',
+				'role'  => 'Styrelsen',
 			),
 		);
 	}
@@ -78,7 +78,7 @@ class PUS_Demo {
 		$anna   = PUS_Data::add_member( $a, 'Anna Andersson', 'anna@demo.test', '070-111 22 33', true );
 		$bertil = PUS_Data::add_member( $a, 'Bertil Berg', 'bertil@demo.test', '070-444 55 66', false );
 		PUS_Data::add_member( $a, 'Cecilia Carlsson', 'cecilia@demo.test', '', false );
-		PUS_Data::add_member( $b, 'David Dahl', 'david@demo.test', '', true );
+		$david = PUS_Data::add_member( $b, 'David Dahl', 'david@demo.test', '', true );
 		if ( is_wp_error( $anna ) || is_wp_error( $bertil ) ) {
 			return false;
 		}
@@ -112,10 +112,14 @@ class PUS_Demo {
 			array( 'Konfaläger våren', 'tent', $bertil, 10000, 26000, PUS_Statuses::PAID, '' ),
 			array( 'Kör-projekt med skolan', 'calendar', $anna, 15000, 60000, PUS_Statuses::REJECTED, 'Projektet riktar sig främst till vuxna och ligger utanför riktlinjerna.' ),
 		);
+		if ( ! is_wp_error( $david ) ) {
+			$items[] = array( 'Tjejhelg med övernattning', 'tent', $david, 8000, 15500, PUS_Statuses::REVIEW, '', $b );
+			$items[] = array( 'Ledarutbildning i Bibelskolan', 'graduation', $david, 4500, 6000, PUS_Statuses::APPROVED, '', $b );
+		}
 		foreach ( $items as $i ) {
 			$id = PUS_Data::create_application(
 				array(
-					'association_id' => $a,
+					'association_id' => isset( $i[7] ) ? $i[7] : $a,
 					'type_id'        => $type( $i[1] ),
 					'user_id'        => $i[2],
 					'title'          => $i[0],
@@ -142,11 +146,11 @@ class PUS_Demo {
 						'snapshot' => array(
 							array(
 								'label' => 'Förening',
-								'value' => 'Pingstkyrkan Demostad Ung',
+								'value' => isset( $i[7] ) ? 'Filadelfia Ung' : 'Pingstkyrkan Demostad Ung',
 							),
 							array(
 								'label' => 'Bankgiro/postgiro',
-								'value' => '123-4567',
+								'value' => isset( $i[7] ) ? '987-6543' : '123-4567',
 							),
 						),
 					),
@@ -158,6 +162,9 @@ class PUS_Demo {
 			if ( PUS_Statuses::REVIEW !== $i[5] ) {
 				PUS_Data::set_status( $id, $i[5], $i[6], $board );
 			}
+			if ( 'Ledarhelg hösten 2027' === $i[0] ) {
+				PUS_Data::add_history( $id, $board, 'note', '', 'Tas upp på styrelsemötet. Kolla om de fått bidrag för samma helg tidigare.' );
+			}
 		}
 
 		PUS_Data::create_join_request(
@@ -167,6 +174,15 @@ class PUS_Demo {
 				'phone'        => '070-000 00 00',
 				'congregation' => 'Pingstkyrkan Nyby',
 				'message'      => 'Vi startar en ungdomsgrupp i höst och vill kunna söka bidrag.',
+			)
+		);
+		PUS_Data::create_join_request(
+			array(
+				'name'         => 'Fatima Falk',
+				'email'        => 'fatima@demo.test',
+				'phone'        => '',
+				'congregation' => 'Elimkyrkan Ung',
+				'message'      => '',
 			)
 		);
 

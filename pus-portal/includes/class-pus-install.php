@@ -33,6 +33,7 @@ class PUS_Install {
 		if ( get_option( 'pus_db_version' ) !== PUS_DB_VERSION ) {
 			self::create_tables();
 			self::create_roles();
+			add_action( 'init', array( __CLASS__, 'create_pages' ) ); // Adds pages introduced by updates; existing pages are kept.
 			update_option( 'pus_db_version', PUS_DB_VERSION );
 		}
 	}
@@ -194,6 +195,7 @@ class PUS_Install {
 			'profile'     => array( 'Min profil', 'profil', '[pus_profile]' ),
 			'association' => array( 'Föreningsinställningar', 'forening', '[pus_association]' ),
 			'join'        => array( 'Ny förening', 'ny-forening', '[pus_join_request]' ),
+			'board'       => array( 'Styrelsen', 'styrelsen', '[pus_board]' ),
 		);
 	}
 
